@@ -61,7 +61,7 @@ Source: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
 It contains realistic e-commerce information, including orders, customers, products, sellers, payments, and reviews.
 
-The dataset will serve as the foundation for the initial batch ingestion and transformation exercises.
+The project uses these files for batch ingestion, catalog discovery and SQL analysis.
 
 Additional datasets and synthetic event streams may be introduced for later scenarios.
 
@@ -73,8 +73,8 @@ The project will be developed in milestones aligned with practical data engineer
 
 | Milestone | Focus |
 |---|---|
-| M1 | Batch data ingestion into Amazon S3 |
-| M2 | Data discovery, cataloging, and Athena queries |
+| M1 | Batch data ingestion into Amazon S3 · [Results and security exception](docs/architecture/m1-ingestion-results.md) |
+| M2 | Data discovery, cataloging, and Athena queries · [Requirements](docs/business-requirements/m2-athena-analytics.md) · [Architecture](docs/architecture/m2-athena-analytics.md) · [Experiment results](docs/architecture/m2-athena-results.md) |
 | M3 | AWS Glue ETL pipelines |
 | M4 | Incremental ingestion and data quality |
 | M5 | Event-driven ingestion with Lambda |

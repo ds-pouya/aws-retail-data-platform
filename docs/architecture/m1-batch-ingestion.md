@@ -28,9 +28,9 @@ Additional services will be introduced in later milestones.
 
 The batch landed under `s3://<bucket-name>/raw/olist/source/`. The upload retained the original filenames, including `olist_orders_dataset.csv`.
 
-### Proposed layout by dataset
+### Dataset layout implemented for M2
 
-The tree below illustrates a proposed reorganization. Use the original filenames in the inventory when verifying the M1 upload.
+After the M1 upload, the files were organized by dataset for [Glue discovery in M2](m2-athena-analytics.md#3-source-mapping). The tree shows the observed folders and one example object.
 
 ```text
 s3://<bucket-name>/
@@ -38,17 +38,15 @@ s3://<bucket-name>/
     └── olist/
         └── source/
             ├── customers/
-            │   └── customers_dataset.csv
             ├── orders/
-            │   └── orders_dataset.csv
-            ├── order_items/
-            │   └── order_items_dataset.csv
-            ├── order_payments/
-            ├── order_reviews/
+            │   └── olist_orders_dataset.csv
+            ├── order-items/
+            ├── order-payments/
+            ├── order-reviews/
             ├── products/
             ├── sellers/
             ├── geolocation/
-            └── category_translation/
+            └── product-category/
 ```
 
 The `raw` prefix identifies data that has not been transformed.
@@ -105,10 +103,8 @@ The `source` prefix identifies the original source files.
 
 ## 8. Future Evolution
 
-The architecture will progressively evolve to include:
+M2 added Glue catalog discovery and Athena SQL queries. Later milestones cover the following areas.
 
-- Data discovery through AWS Glue Data Catalog.
-- SQL querying through Amazon Athena.
 - Transformation pipelines using AWS Glue.
 - Automated ingestion and orchestration.
 - Streaming and event-driven processing.
