@@ -2,11 +2,7 @@
 
 ## 1. Architecture Overview
 
-The first milestone establishes an Amazon S3-based data lake foundation.
-
-Historical e-commerce CSV files will be transferred from a local environment into Amazon S3, where they will be preserved as raw source data.
-
-No transformation will occur during this stage.
+M1 uploaded the nine [Olist CSV files](../business-requirements/olist-dataset-inventory.md) from `datasets/olist/source/` to Amazon S3 in `ca-central-1` without transformation. The [ingestion results](m1-ingestion-results.md) record the batch size and integrity checks.
 
 ## 2. Architecture Diagram
 
@@ -15,7 +11,8 @@ flowchart TD
     A["Olist Dataset<br/>CSV Files"] --> B["Local Environment"]
     B -->|"Batch Upload"| C["Amazon S3"]
     C --> D["Raw Data Layer"]
-    D --> E["Future Processing<br/>AWS Glue / Athena"]
+    D --> E["Check file count and total bytes"]
+    D --> F["Inspect orders metadata and compare SHA-256"]
 ```
 
 ## 3. AWS Services
@@ -27,22 +24,31 @@ flowchart TD
 
 Additional services will be introduced in later milestones.
 
-## 4. Proposed S3 Structure
+## 4. S3 Storage Layout
+
+The batch landed under `s3://<bucket-name>/raw/olist/source/`. The upload retained the original filenames, including `olist_orders_dataset.csv`.
+
+### Proposed layout by dataset
+
+The tree below illustrates a proposed reorganization. Use the original filenames in the inventory when verifying the M1 upload.
 
 ```text
 s3://<bucket-name>/
 └── raw/
     └── olist/
         └── source/
-            ├── olist_customers_dataset.csv
-            ├── olist_orders_dataset.csv
-            ├── olist_order_items_dataset.csv
-            ├── olist_order_payments_dataset.csv
-            ├── olist_order_reviews_dataset.csv
-            ├── olist_products_dataset.csv
-            ├── olist_sellers_dataset.csv
-            ├── olist_geolocation_dataset.csv
-            └── product_category_name_translation.csv
+            ├── customers/
+            │   └── customers_dataset.csv
+            ├── orders/
+            │   └── orders_dataset.csv
+            ├── order_items/
+            │   └── order_items_dataset.csv
+            ├── order_payments/
+            ├── order_reviews/
+            ├── products/
+            ├── sellers/
+            ├── geolocation/
+            └── category_translation/
 ```
 
 The `raw` prefix identifies data that has not been transformed.
@@ -90,7 +96,14 @@ The `source` prefix identifies the original source files.
 - No ETL processing is required in M1.
 - Source files must remain unchanged.
 
-## 7. Future Evolution
+## 7. Repeating the M1 checks
+
+1. Compare the local CSV filenames and sizes with the [inventory](../business-requirements/olist-dataset-inventory.md).
+2. For a new batch, upload the original CSVs to the raw prefix without renaming or transforming them.
+3. List the objects under the prefix recursively. Count CSVs separately from the zero-byte folder marker and compare their total size with the local files.
+4. Inspect the orders object's metadata. Download it to a separate location and compare its SHA-256 digest with the local original.
+
+## 8. Future Evolution
 
 The architecture will progressively evolve to include:
 

@@ -4,7 +4,7 @@
 
 The e-commerce company has accumulated historical transactional data across multiple business domains.
 
-These datasets are currently available as CSV exports and need to be consolidated into a centralized cloud storage platform.
+M1 consolidated nine historical CSV exports in Amazon S3. The [ingestion results](../architecture/m1-ingestion-results.md) document the completed upload and validation coverage.
 
 The initial objective is to establish a reliable foundation for future data processing and analytics.
 
@@ -45,16 +45,7 @@ Primary source: Brazilian E-Commerce Public Dataset by Olist.
 
 Source: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
-Expected datasets include:
-
-- Customers
-- Orders
-- Order items
-- Payments
-- Products
-- Sellers
-- Reviews
-- Geolocation
+The [dataset inventory](olist-dataset-inventory.md) lists all nine source files, including the product category translation table.
 
 ## 6. Scope
 
@@ -79,11 +70,11 @@ These capabilities will be introduced in later milestones.
 
 ## 7. Acceptance Criteria
 
-M1 will be considered complete when:
-
-1. An S3 bucket exists in Canada Central.
-2. The original Olist CSV files are stored in the bucket.
-3. Files are organized under a documented raw-data structure.
-4. Uploaded files can be verified against the local source files.
-5. Access permissions follow least-privilege principles.
-6. The implementation and relevant architectural decisions are documented.
+| Criterion | Status | Evidence |
+|---|---|---|
+| S3 bucket in Canada Central | Met | The destination region is `ca-central-1`. |
+| Original Olist CSVs stored in S3 | Met | All nine CSVs were uploaded without transformation. |
+| Documented raw storage structure | Met | The batch uses `raw/olist/source/`. |
+| Uploads can be verified against local files | Demonstrated | File count and total bytes match. The orders file also passed a SHA-256 comparison. |
+| Least-privilege permissions | Pending confirmation | The recorded checks establish read access. A permissions review is still needed to confirm least privilege. |
+| Implementation and decisions documented | Met | See the [architecture](../architecture/m1-batch-ingestion.md) and [results](../architecture/m1-ingestion-results.md). |
