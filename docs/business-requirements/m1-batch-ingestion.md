@@ -76,5 +76,5 @@ These capabilities will be introduced in later milestones.
 | Original Olist CSVs stored in S3 | Met | All nine CSVs were uploaded without transformation. |
 | Documented raw storage structure | Met | The batch uses `raw/olist/source/`. |
 | Uploads can be verified against local files | Demonstrated | File count and total bytes match. The orders file also passed a SHA-256 comparison. |
-| Least-privilege permissions | Pending confirmation | The recorded checks establish read access. A permissions review is still needed to confirm least privilege. |
+| Least-privilege permissions (NFR-02) | Deferred | M1 closed with a [security exception](../architecture/m1-ingestion-results.md#5-security-exception) for the personal practice environment. NFR-02 remains required for production. |
 | Implementation and decisions documented | Met | See the [architecture](../architecture/m1-batch-ingestion.md) and [results](../architecture/m1-ingestion-results.md). |

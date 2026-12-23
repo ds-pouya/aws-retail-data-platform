@@ -43,4 +43,10 @@ Both checksums matched. The local orders file has the following SHA-256 digest f
 
 The batch passed the count and size checks. Only the orders file has a recorded checksum comparison. The other eight files have no individual checksum results on record.
 
-The [acceptance criteria](../business-requirements/m1-batch-ingestion.md#7-acceptance-criteria) also require least-privilege access. The successful download demonstrates read access for the caller. A review of the permissions granted remains undocumented.
+M1 is closed for the practice environment with one exception to the [acceptance criteria](../business-requirements/m1-batch-ingestion.md#7-acceptance-criteria).
+
+## 5. Security Exception
+
+The personal AWS practice environment used the account root user during M1. Least-privilege access for ingestion (NFR-02) was deferred. The successful download confirmed read access only.
+
+This exception applies only to the M1 exercise. To close the exception, use a dedicated ingestion role and verify that its permissions are limited to the required S3 operations and resources before production use.
