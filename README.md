@@ -71,6 +71,8 @@ Dataset files will not be committed to this repository.
 
 The project will be developed in milestones aligned with practical data engineering concepts.
 
+[Certification takeaways (DEA-C01)](docs/certification-takeaways.md) — Test yourself on AWS design decisions using Olist experiments and troubleshooting examples.
+
 | Milestone | Focus |
 |---|---|
 | M1 | Batch data ingestion into Amazon S3 · [Results and security exception](docs/architecture/m1-ingestion-results.md) |

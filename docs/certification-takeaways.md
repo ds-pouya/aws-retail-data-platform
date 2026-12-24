@@ -1,0 +1,159 @@
+# AWS Certified Data Engineer – Associate | Certification takeaways
+
+Use the Olist project to practice DEA-C01 decisions. Answer each question before expanding the explanation. The examples distinguish measured results from estimates and design choices.
+
+[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution)
+
+## Ingestion and discovery
+
+### Can nine matching file sizes prove a successful transfer?
+
+<details>
+<summary>Review the evidence from M1</summary>
+
+The S3 listing contained ten objects. One was a zero-byte folder marker. The nine CSVs totaled 126,186,995 bytes, matching the local batch. Equal byte counts alone cannot detect a substitution of equal length.
+
+Only the orders CSV had a recorded SHA-256 match after download. To verify the whole batch, compare a checksum for each file against its source.
+
+[Ingestion evidence](architecture/m1-ingestion-results.md)
+
+</details>
+
+### Did creating nine Glue tables copy the CSVs into a database?
+
+<details>
+<summary>Trace the data and metadata</summary>
+
+The crawler inferred schemas and registered table definitions and S3 locations in the Glue Data Catalog. Athena uses those definitions to read the objects in S3. Running the crawler again does not convert CSV to Parquet.
+
+The nine folders represent nine different tables. Monthly folders inside a single orders table could support partition pruning if the partitions are defined and the query filters on the partition key.
+
+[Source mapping](architecture/m2-athena-analytics.md#3-source-mapping)
+
+</details>
+
+## Athena
+
+### Which query read less data, a cancellation filter or a ten-row preview?
+
+<details>
+<summary>Compare all five measured scans</summary>
+
+| Orders query | Scanned | Why |
+|---|---:|---|
+| All columns | 16.84 MB | Full CSV scan |
+| Two columns | 16.84 MB | Each CSV row still had to be read |
+| Canceled orders | 16.84 MB | Athena evaluated the status for each row, returning 625 matches |
+| Any ten orders | 3.40 MB | The engine could stop early in this run |
+| Latest ten orders | 16.84 MB | Every timestamp was a candidate for the top ten |
+
+**Takeaway.** Choose the query that answers the business question. An unordered preview cannot identify the latest purchases. A small result set does not guarantee a small scan. Under per-TB pricing, the 3.40 MB preview still reached the 10 MB billing minimum.
+
+[SQL and measurements](architecture/m2-athena-results.md#3-query-experiments) · [Athena pricing](https://aws.amazon.com/athena/pricing/)
+
+</details>
+
+### How can three storage choices reduce the same scan?
+
+<details>
+<summary>Work through a hypothetical 1,000 GB dataset</summary>
+
+1. **Compression** at 4 to 1 reduces the stored data to 250 GB.
+2. **Column projection** on Parquet reads two of eight equally sized columns, about 62.5 GB.
+3. **Partition pruning** selects one of twelve equal months, about 5.21 GB.
+
+This simplified estimate ignores metadata overhead. GZIP alone reduces CSV bytes but does not give CSV columnar access. These are planning estimates for the project, not measured Parquet results.
+
+</details>
+
+### Which control stops one oversized query?
+
+<details>
+<summary>Choose between a scan limit, a workgroup alert and a budget</summary>
+
+- **Per-query control** — Athena canceled the geolocation count at a reported 50.00 MB in the dedicated workgroup. Scanned bytes can still incur charges.
+- **Workgroup usage alert** — monitors cumulative scan volume across queries over a time period.
+- **AWS Budget** — monitors spending over a budget period. An email alert alone does not stop workloads.
+
+A limit on one workgroup does not apply to queries submitted through another workgroup.
+
+[Cancellation evidence](architecture/m2-athena-results.md#4-per-query-limit-validation) · [Athena usage controls](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html)
+
+</details>
+
+## Glue costs and budgets
+
+### Which Spark configuration meets a four-minute deadline at the lowest compute cost?
+
+<details>
+<summary>Compare DPU-minutes at the same price per DPU-hour</summary>
+
+| Configuration | Duration | DPU-minutes | Meets deadline |
+|---|---:|---:|---|
+| 2 DPUs | 10 min | 20 | No |
+| 5 DPUs | 3 min | 15 | Yes |
+| 10 DPUs | 2 min | 20 | Yes |
+
+**Five DPUs wins** in this hypothetical exercise. At an illustrative $0.44 per DPU-hour, the cost is 15 / 60 × $0.44 = $0.11. Compare total billable compute time among options that meet the deadline.
+
+Flex suits delay-tolerant jobs. For variable capacity, sum worker usage over time. Retries can add compute cost, and a running preview session can incur charges even before the ETL job runs.
+
+[Glue pricing](https://aws.amazon.com/glue/pricing/) · [Spark job settings](https://docs.aws.amazon.com/glue/latest/dg/add-job.html)
+
+</details>
+
+### Why can a practice budget show spend when credits cover the bill?
+
+<details>
+<summary>Distinguish consumption from the amount owed</summary>
+
+Excluding the training subscription removes that service charge. Excluding Tax removes taxes across services. Excluding Credit reveals usage before credits offset it. Keep credits included when the goal is to track charges after credits. These filters alone do not isolate one project from other account activity.
+
+[AWS Budgets filters](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create-filters.html)
+
+</details>
+
+## IAM and Glue execution
+
+### Who can assume a role, and what can they do afterward?
+
+<details>
+<summary>Separate trust, permissions and role assignment</summary>
+
+- The **trust policy** lets the Glue service assume the role subject to the source account and job ARN conditions. A same-named job in a different region has a different ARN.
+- The **permissions policy** grants the assumed role access to specific resources. Reading catalog metadata, reading S3 objects and writing logs are separate operations.
+- **iam:PassRole** lets an authorized caller assign the role to Glue. It does not grant the job access to its input data.
+
+| Policy type | Who maintains it? | How is it used? |
+|---|---|---|
+| AWS managed | AWS | Reusable across identities |
+| Customer managed | Account administrators | Reusable, independently versioned and tailored to the workload |
+| Inline | Account administrators | Embedded in one user, group or role |
+
+The Olist job uses a dedicated execution role with a customer-managed policy. An attachment confirms configuration. A successful run and output checks are still needed to validate the pipeline.
+
+[IAM policy types](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-vs-inline.html) · [Passing roles to AWS services](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)
+
+</details>
+
+### A job is saved in the right region. Why might it still fail before reading orders?
+
+<details>
+<summary>Diagnose the Olist script path mismatch</summary>
+
+The Canada Central job initially referenced the default Glue assets bucket. The role policy allowed the script and temporary files in the retail bucket. Matching regions alone could not resolve those different S3 resources.
+
+Before running, compare the job configuration with the policy, including the script filename and trailing folder prefixes.
+
+| Resource in the retail bucket | Intended access |
+|---|---|
+| `glue/scripts/olist-orders-raw-to-parquet.py` | Read the job script |
+| `raw/olist/source/orders/olist_orders_dataset.csv` | Read the original CSV |
+| `processed/olist/orders/` | Manage processed output |
+| `glue/tmp/olist-orders-raw-to-parquet/` | Manage temporary objects |
+
+**Takeaway.** Align the paths with the approved resources before broadening permissions. Inspect trust conditions if role assumption fails. Inspect object permissions and the exact path if a script read fails. This was a pre-run finding, not a recorded failed execution.
+
+[Glue ETL permissions](https://docs.aws.amazon.com/glue/latest/dg/getting-started-min-privs-job.html)
+
+</details>
