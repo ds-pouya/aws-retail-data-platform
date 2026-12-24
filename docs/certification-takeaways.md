@@ -2,7 +2,7 @@
 
 Use the Olist project to practice DEA-C01 decisions. Answer each question before expanding the explanation. The examples distinguish measured results from estimates and design choices.
 
-[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution)
+[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution) · [Glue ETL and Parquet](#glue-etl-and-parquet)
 
 ## Ingestion and discovery
 
@@ -130,7 +130,7 @@ Excluding the training subscription removes that service charge. Excluding Tax r
 | Customer managed | Account administrators | Reusable, independently versioned and tailored to the workload |
 | Inline | Account administrators | Embedded in one user, group or role |
 
-The Olist job uses a dedicated execution role with a customer-managed policy. An attachment confirms configuration. A successful run and output checks are still needed to validate the pipeline.
+The Olist job uses a dedicated execution role with a customer-managed policy. An attachment confirms configuration. The [M3 run and validation](architecture/m3-glue-results.md) confirmed the job could read the input and write the expected output. Success alone cannot establish least privilege.
 
 [IAM policy types](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-vs-inline.html) · [Passing roles to AWS services](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)
 
@@ -155,5 +155,40 @@ Before running, compare the job configuration with the policy, including the scr
 **Takeaway.** Align the paths with the approved resources before broadening permissions. Inspect trust conditions if role assumption fails. Inspect object permissions and the exact path if a script read fails. This was a pre-run finding, not a recorded failed execution.
 
 [Glue ETL permissions](https://docs.aws.amazon.com/glue/latest/dg/getting-started-min-privs-job.html)
+
+</details>
+
+## Glue ETL and Parquet
+
+### Why did the writer fail when the catalog showed a timestamp?
+
+<details>
+<summary>Follow the purchase timestamp through the job</summary>
+
+The Parquet writer received a string where it expected a timestamp. The direct CSV reader kept the input as text. Spark SQL parsed it with `TRY_TO_TIMESTAMP`, the SQL node declared the result as a timestamp, and Change Schema renamed it to `purchased_at`. A conversion failure can yield null, so check the null count and both date boundaries.
+
+[Failure and recovery](architecture/m3-glue-etl.md#2-failure-and-recovery)
+
+</details>
+
+### Why did returning 625 orders scan about as much as returning 99,441?
+
+<details>
+<summary>Separate projection, filtering and billing</summary>
+
+F and G read the same two columns. A filter can reduce output even when file statistics cannot exclude blocks. H read a third column to find the latest ten orders. All three scans fell below the 10 MB billing floor. For latency, compare planning, execution and total time separately.
+
+[Measured comparisons](architecture/m3-glue-results.md#3-athena-experiments)
+
+</details>
+
+### Is it safe to retry a failed full refresh immediately?
+
+<details>
+<summary>Check the destination before retrying</summary>
+
+The failed job left a 156-byte object visible in S3. Spark task retries can occur within a job even with zero job retries. A repeat run can append duplicates. For an idempotent full refresh, stage a new snapshot, reconcile it and publish only the validated version. Bookmarks alone cannot replace this publication step.
+
+[Run evidence](architecture/m3-glue-results.md#1-glue-execution)
 
 </details>
