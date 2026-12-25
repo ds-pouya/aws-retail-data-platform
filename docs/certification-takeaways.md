@@ -2,7 +2,7 @@
 
 Use the Olist project to practice DEA-C01 decisions. Answer each question before expanding the explanation. The examples distinguish measured results from estimates and design choices.
 
-[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution) · [Glue ETL and Parquet](#glue-etl-and-parquet) · [Incremental ingestion](#incremental-ingestion)
+[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution) · [Glue ETL and Parquet](#glue-etl-and-parquet) · [Incremental ingestion](#incremental-ingestion) · [Lambda and S3 events](#lambda-and-s3-events)
 
 ## Ingestion and discovery
 
@@ -223,5 +223,51 @@ Spark still initializes, and this job reads existing orders to detect conflicts 
 An existing ID will be excluded by the join. M4 flags conflicting values for review. If the business needs the latest status, define event ordering and merge updates by key into a transactional table.
 
 [Design and limitations](architecture/m4-incremental-ingestion.md)
+
+</details>
+
+## Lambda and S3 events
+
+### S3 invoked Lambda, but GetObject failed. Which permission should you inspect?
+
+<details>
+<summary>Follow the request from the trigger to the file</summary>
+
+A function log showing a failed S3 read means invocation already occurred. Check the execution role actually attached to the function and its access to the landing key. The function’s resource policy determines whether S3 can invoke it. M5 recorded six failed reads under the earlier role.
+
+[Incident evidence](architecture/m5-lambda-results.md#2-troubleshooting-and-recovery)
+
+</details>
+
+### Can an invalid delivery produce a successful Lambda invocation?
+
+<details>
+<summary>Separate data quality from execution health</summary>
+
+Yes. Quarantining the bad timestamp and returning normally fulfilled the validation contract. Count quarantine outcomes separately from Lambda Errors. A log metric filter could track them at scale. The lab used existing logs to avoid extra monitoring costs.
+
+With one event per file and no duplicate deliveries, 1,000 handled rejections take 1,000 attempts. Persistent unhandled function errors can take 3,000 attempts under the default asynchronous retry policy.
+
+</details>
+
+### How can one bucket accept uploads and store results without a loop?
+
+<details>
+<summary>Define which object keys can invoke the function</summary>
+
+Filter on the landing prefix and lowercase CSV suffix. Write accepted and quarantined files outside that prefix. Check the key again in the handler. Duplicate notifications can still incur repeated work even when the destination key stays the same.
+
+[Routing design](architecture/m5-lambda-validation.md)
+
+</details>
+
+### Why did a 422 ms handler receive 1,545 ms of billed duration?
+
+<details>
+<summary>Read the REPORT fields</summary>
+
+The first invocation spent 1,123.02 ms initializing and 421.63 ms running the handler. Together they rounded up to 1,545 ms. Use billed duration for compute estimates and include failed attempts. The two final tests accounted for only 1,816 of the 4,004 billed milliseconds.
+
+[Usage calculation](architecture/m5-lambda-results.md#3-lambda-performance-and-usage)
 
 </details>

@@ -79,7 +79,7 @@ The project will be developed in milestones aligned with practical data engineer
 | M2 | Data discovery, cataloging, and Athena queries · [Requirements](docs/business-requirements/m2-athena-analytics.md) · [Architecture](docs/architecture/m2-athena-analytics.md) · [Experiment results](docs/architecture/m2-athena-results.md) |
 | M3 | AWS Glue ETL for Olist orders · [Requirements](docs/business-requirements/m3-glue-etl.md) · [Architecture](docs/architecture/m3-glue-etl.md) · [Validation and benchmarks](docs/architecture/m3-glue-results.md) |
 | M4 | Incremental ingestion and data quality · [Requirements](docs/business-requirements/m4-incremental-ingestion.md) · [Architecture](docs/architecture/m4-incremental-ingestion.md) · [Run results and reconciliation](docs/architecture/m4-incremental-results.md) |
-| M5 | Event-driven ingestion with Lambda |
+| M5 | Event-driven ingestion with Lambda · [Requirements](docs/business-requirements/m5-lambda-validation.md) · [Architecture](docs/architecture/m5-lambda-validation.md) · [Routing results and Lambda usage](docs/architecture/m5-lambda-results.md) |
 | M6 | Real-time streaming with Kinesis |
 | M7 | Data lake optimization and partitioning |
 | M8 | Analytical data warehouse |
