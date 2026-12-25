@@ -78,7 +78,7 @@ The project will be developed in milestones aligned with practical data engineer
 | M1 | Batch data ingestion into Amazon S3 · [Results and security exception](docs/architecture/m1-ingestion-results.md) |
 | M2 | Data discovery, cataloging, and Athena queries · [Requirements](docs/business-requirements/m2-athena-analytics.md) · [Architecture](docs/architecture/m2-athena-analytics.md) · [Experiment results](docs/architecture/m2-athena-results.md) |
 | M3 | AWS Glue ETL for Olist orders · [Requirements](docs/business-requirements/m3-glue-etl.md) · [Architecture](docs/architecture/m3-glue-etl.md) · [Validation and benchmarks](docs/architecture/m3-glue-results.md) |
-| M4 | Incremental ingestion and data quality |
+| M4 | Incremental ingestion and data quality · [Requirements](docs/business-requirements/m4-incremental-ingestion.md) · [Architecture](docs/architecture/m4-incremental-ingestion.md) · [Run results and reconciliation](docs/architecture/m4-incremental-results.md) |
 | M5 | Event-driven ingestion with Lambda |
 | M6 | Real-time streaming with Kinesis |
 | M7 | Data lake optimization and partitioning |

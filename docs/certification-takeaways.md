@@ -2,7 +2,7 @@
 
 Use the Olist project to practice DEA-C01 decisions. Answer each question before expanding the explanation. The examples distinguish measured results from estimates and design choices.
 
-[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution) · [Glue ETL and Parquet](#glue-etl-and-parquet)
+[Ingestion and discovery](#ingestion-and-discovery) · [Athena](#athena) · [Glue costs and budgets](#glue-costs-and-budgets) · [IAM and Glue execution](#iam-and-glue-execution) · [Glue ETL and Parquet](#glue-etl-and-parquet) · [Incremental ingestion](#incremental-ingestion)
 
 ## Ingestion and discovery
 
@@ -190,5 +190,38 @@ F and G read the same two columns. A filter can reduce output even when file sta
 The failed job left a 156-byte object visible in S3. Spark task retries can occur within a job even with zero job retries. A repeat run can append duplicates. For an idempotent full refresh, stage a new snapshot, reconcile it and publish only the validated version. Bookmarks alone cannot replace this publication step.
 
 [Run evidence](architecture/m3-glue-results.md#1-glue-execution)
+
+</details>
+
+## Incremental ingestion
+
+### Which count tells us whether Glue skipped the historical file?
+
+<details>
+<summary>Compare input and output counts</summary>
+
+The second run reported four distinct incoming rows before filtering and four writes. If Glue had reread the unchanged historical file, the anti join could still have produced four writes from 99,441 incoming rows. A bookmark tracks source progress. The destination check handles repeated business keys.
+
+[Run evidence](architecture/m4-incremental-results.md)
+
+</details>
+
+### Why did four orders consume slightly more DPU-hours than 99,437?
+
+<details>
+<summary>Identify work that remains after bookmarking</summary>
+
+Spark still initializes, and this job reads existing orders to detect conflicts and duplicates. The incremental run consumed 0.048333 DPU-hours versus 0.045556 for the initial load. A smaller input alone cannot predict total cost.
+
+</details>
+
+### Can a left anti join update a delivered order?
+
+<details>
+<summary>Choose a strategy for changes to existing keys</summary>
+
+An existing ID will be excluded by the join. M4 flags conflicting values for review. If the business needs the latest status, define event ordering and merge updates by key into a transactional table.
+
+[Design and limitations](architecture/m4-incremental-ingestion.md)
 
 </details>
